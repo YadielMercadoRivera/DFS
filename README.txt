@@ -25,9 +25,11 @@
 	socket to listen for incoming requests on five specific commands:
 	"reg" (register a data node), "list" (return available files), "put"
 	(allocate space for a new file), "get" (retrieve block locations for a file),
-	and "dblks" (confirm block storage). On startup, it automatically wipes the
-	list of active data nodes in the database to prevent "Ghost Node" connection
-	errors, ensuring that only currently running nodes are available to clients, through
+	and "dblks" (confirm block storage). On startup, it automatically marks
+	all data nodes in the database as inactive to prevent "Ghost Node" connection
+	errors, ensuring that only nodes registered since then are used for new files. A
+	node becomes active again when it registers, so its stored files are kept. If the
+	Metadata Server is restarted, the data nodes must be restarted too, though
   this was done purely for testing purposes and doesn't affect the project's evaluation.
 
 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-= data-node.py =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-

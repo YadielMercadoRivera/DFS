@@ -179,12 +179,13 @@ if __name__ == "__main__":
     # When I close datanodes and come back to redo more tests and open another data node,
     # the old data nodes from the previous test would still appear registered on the server
     # even though they weren't and this lead to an error when copy attempted to copy to and from 
-    # the DFS. This opens the database and wipes the old node registrations to avoid the error.
+    # the DFS. This opens the database and marks the old nodes as inactive to avoid the error.
+    # They become active again when they register, so files stored on them are not lost.
     # Though terrible in-practice, it functions perfectly for the project's purposes.
     print("Starting up the Metadata server...clearing up old nodes from last run\n")
     db = mds_db("dfs.db")
     db.Connect()
-    db.FreshStart
+    db.FreshStart()
     db.Close()
 
     server = socketserver.TCPServer((HOST, PORT), MetadataTCPHandler)

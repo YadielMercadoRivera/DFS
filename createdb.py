@@ -7,7 +7,7 @@ c = conn.cursor()
 c.execute("""CREATE TABLE inode (fid INTEGER PRIMARY KEY ASC AUTOINCREMENT, fname TEXT UNIQUE NOT NULL DEFAULT " ", fsize INTEGER NOT NULL default "0")""")
 
 # Create data node table
-c.execute("""CREATE TABLE dnode(nid INTEGER PRIMARY KEY ASC AUTOINCREMENT, address TEXT NOT NULL default " ", port INTEGER NOT NULL DEFAULT "0")""")
+c.execute("""CREATE TABLE dnode(nid INTEGER PRIMARY KEY ASC AUTOINCREMENT, address TEXT NOT NULL default " ", port INTEGER NOT NULL DEFAULT "0", active INTEGER NOT NULL DEFAULT 0)""")
 
 # Create UNIQUE tuple for data node
 c.execute("""CREATE UNIQUE INDEX dnodeA ON dnode(address, port)""")

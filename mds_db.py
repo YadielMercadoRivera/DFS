@@ -40,15 +40,20 @@ class mds_db:
     def AddDataNode(self, address, port):
         """Adds new data node to the metadata server
            Receives IP address and port 
-           I.E. the information to connect to the data node
+           I.E. the information to connect to the data node.
+           A known node that was marked inactive by FreshStart() is made active
+           again, keeping its id so its stored blocks can still be found.
+           Returns 0 if the node is already active.
         """
-        query = """insert into dnode (address, port) values ("%s", %s)""" % (address, port)
+        query = """insert into dnode (address, port, active) values ("%s", %s, 1)""" % (address, port)
         try:
             self.c.execute(query)
             return self.c.lastrowid 
         except sqlite3.IntegrityError as e: 
             if "unique" in str(e).lower():
-                return 0
+                query = """update dnode set active=1 where address="%s" and port=%s and active=0""" % (address, port)
+                self.c.execute(query)
+                return self.c.rowcount
             else:
                 raise
             
@@ -67,24 +72,26 @@ class mds_db:
         return None
 
     def GetDataNodes(self):
-        """Returns a list of data node tuples (address, port).  Usefull to know to which 
+        """Returns a list of active data node tuples (address, port).  Usefull to know to which 
            datanodes chunks can be send.
         """
-        query = """select address, port from dnode where 1"""
+        query = """select address, port from dnode where active=1"""
         self.c.execute(query)
         return self.c.fetchall()
 
     def FreshStart(self):
-        """Deletes all data nodes from the database. This is my solution for a particular
+        """Marks all data nodes as inactive. This is my solution for a particular
         problem with lingering datanodes still being registered after closing all nodes and
-        re-running the tests again at another day or time."""
+        re-running the tests again at another day or time. The nodes aren't deleted because
+        the blocks of stored files still refer to them."""
 
-        query = """delete from dnode"""
         try:
-            self.c.execute(query)
-            return 1 
-        except:
-            return 0
+            self.c.execute("""update dnode set active=0""")
+        except sqlite3.OperationalError as e:
+            if "no such column" not in str(e).lower():
+                raise
+            # Database made before the active column existed. New columns start at 0 (inactive).
+            self.c.execute("""alter table dnode add column active INTEGER NOT NULL DEFAULT 0""")
 
     def InsertFile(self, fname, fsize):
         """Create the inode attributes.  For this project the name of the
@@ -143,6 +150,6 @@ class mds_db:
         fid, fsize = self.GetFileInfo(fname)
         if not fid:
             return None, None
-        query = """select address, port, cid from dnode, block where dnode.nid = block.nid and block.fid=%s""" % fid
+        query = """select address, port, cid from dnode, block where dnode.nid = block.nid and block.fid=%s order by block.bid""" % fid
         self.c.execute(query)
         return fsize, self.c.fetchall()
